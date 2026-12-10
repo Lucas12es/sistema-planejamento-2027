@@ -79,6 +79,8 @@
     return s + '</svg>';
   }
 
+  V.chart = chart;
+
   var DETAIL_ROWS = [
     ["obj", "Reserva para objetivos (casamento, casa, lua de mel)"],
     ["ldt", "Despesas da LDT"],
@@ -261,6 +263,110 @@
       h += '</div></details>';
     });
     h += '</div><div class="cfg-actions"><button class="btn" id="btnReset" type="button">Restaurar valores do PDF</button><button class="btn quiet" id="btnClear" type="button">Limpar confirmações</button></div><div class="live" id="live" aria-live="polite"></div>';
+    return h;
+  };
+
+
+  /* ---------- Relatório (impressão / PDF) ---------- */
+  V.report = function (c, S, CHECK) {
+    var now = new Date();
+    var stamp = now.toLocaleDateString("pt-BR") + " às " + now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    function tbl(headers, body, cls) {
+      return '<table class="rt ' + (cls || '') + '"><thead><tr>' + headers.map(function (h) { return '<th' + (h[1] ? ' class="r"' : '') + '>' + h[0] + '</th>'; }).join("") + '</tr></thead><tbody>' + body + '</tbody></table>';
+    }
+    function kv(list) { return list.map(function (r) { return '<tr><td>' + r[0] + '</td><td class="r">' + r[1] + '</td></tr>'; }).join(""); }
+    function sum(key) { return c.fluxo.reduce(function (a, f) { return a + f[key]; }, 0); }
+    var tot = { impl: sum("impl"), mens: sum("mens"), rec: sum("rec"), saidas: sum("saidas"), sobra: sum("sobra") };
+
+    var h = '<div class="rep-head"><div><span class="rep-brand">LDT Negócios &amp; Soluções</span><h1>Planejamento Financeiro 2027</h1><p>Relatório de casamento, casa, veículo e organização financeira</p></div><div class="rep-stamp">Gerado em<br><strong>' + stamp + '</strong></div></div>';
+
+    h += '<div class="rep-figs">'
+      + [["Objetivos até o casamento", brl(c.totalObj)], ["Desembolso inicial do HR-V", brl(c.dinheiroInicial)], ["Uso mensal do carro", brl(c.usoTotal)],
+         ["Sobra após o HR-V", brl(c.sobraAposHRV)], ["Saldo projetado em dezembro", brl(c.saldoFinal)], ["Custo mensal de casado", brl(c.consFin)]]
+        .map(function (f) { return '<div><span>' + f[0] + '</span><strong>' + f[1] + '</strong></div>'; }).join("")
+      + '</div>';
+
+    h += '<h2>Premissas</h2><div class="rep-cols">'
+      + tbl([["Comercial e empresa"], ["", 1]], kv([
+          ["Meta comercial", n(S.sitesMes) + " sites/mês (padrão)"],
+          ["Meses de acumulação", c.N + " (janeiro a " + FULL[c.N - 1] + ")"],
+          ["Receita líquida por implantação", brl(n(S.receitaImpl))],
+          ["Mensalidade líquida por cliente", brl(n(S.mensalidade))],
+          ["Despesas mensais da LDT", brl(n(S.despLDT))],
+          ["Retirada pessoal mensal", brl(n(S.retirada)) + ((c.retiradaPre || c.retiradaPos) ? "" : " (fora do cálculo)")],
+          ["Reserva mensal para dívidas", brl(n(S.reservaDiv)) + " por " + c.N + " meses"],
+          ["Casamento", esc(S.casamentoMes)]]))
+      + tbl([["Veículo"], ["", 1]], kv([
+          ["Modelo", esc(S.veiculo)],
+          ["Preço anunciado", brl(n(S.preco))],
+          ["Entrada", brl(n(S.entrada))],
+          ["Revisão inicial", brl(n(S.revisao))],
+          ["Reserva para imprevistos", brl(n(S.imprevistos))],
+          ["Financiamento", n(S.nParc) + " × " + brl(n(S.valorParc))],
+          ["Rodagem prevista", n(S.kmMes).toLocaleString("pt-BR") + " km/mês"],
+          ["Jogo de pneus", brl(n(S.pneuPreco)) + " (vida útil " + n(S.pneuVida).toLocaleString("pt-BR") + " km)"]]))
+      + '</div>';
+
+    h += '<div class="pb"></div><h2>1. Projeção de geração de caixa</h2>'
+      + '<p class="rep-p">Cada implantação gera ' + brl(n(S.receitaImpl)) + ' líquidos. A mensalidade líquida de ' + brl(n(S.mensalidade)) + ' começa a entrar no mês seguinte à implantação. De ' + FULL[c.N] + ' a dezembro o plano desconta o custo de casado.</p>'
+      + '<div class="rep-chart">' + chart(c) + '</div>'
+      + tbl([["Mês"], ["Sites", 1], ["Implantações", 1], ["Mensalidades", 1], ["Receita total", 1], ["Saídas do mês", 1], ["Sobra do mês", 1]],
+          c.fluxo.map(function (f, i) {
+            return (f.pos && i === c.N ? '<tr class="phase"><td colspan="7">Depois do casamento (' + esc(S.casamentoMes) + ')</td></tr>' : '')
+              + '<tr><td>' + f.mes + '</td><td class="r">' + f.sites + '</td><td class="r">' + brl(f.impl) + '</td><td class="r">' + brl(f.mens) + '</td><td class="r">' + brl(f.rec) + '</td><td class="r">' + brl(f.saidas) + '</td><td class="r">' + brl(f.sobra) + '</td></tr>';
+          }).join("")
+          + '<tr class="total"><td>Total do ano</td><td class="r">' + sum("sites") + '</td><td class="r">' + brl(tot.impl) + '</td><td class="r">' + brl(tot.mens) + '</td><td class="r">' + brl(tot.rec) + '</td><td class="r">' + brl(tot.saidas) + '</td><td class="r">' + brl(tot.sobra) + '</td></tr>');
+
+    h += '<div class="pb"></div><h2>Saídas de cada mês, item por item</h2>'
+      + tbl([["Saída"]].concat(c.fluxo.map(function (f) { return [f.mes + (f.pos ? " *" : ""), 1]; })),
+          DETAIL_ROWS.filter(function (r) { return c.fluxo.some(function (f) { return f.d[r[0]] > 0; }); }).map(function (r) {
+            return '<tr><td>' + r[1] + '</td>' + c.fluxo.map(function (f) { var v = f.d[r[0]]; return '<td class="r">' + (v > 0 ? brl(v) : '—') + '</td>'; }).join("") + '</tr>';
+          }).join("")
+          + '<tr class="total"><td>Total de saídas</td>' + c.fluxo.map(function (f) { return '<td class="r">' + brl(f.saidas) + '</td>'; }).join("") + '</tr>'
+          + '<tr><td>Receita do mês</td>' + c.fluxo.map(function (f) { return '<td class="r">' + brl(f.rec) + '</td>'; }).join("") + '</tr>'
+          + '<tr><td><strong>Sobra do mês</strong></td>' + c.fluxo.map(function (f) { return '<td class="r"><strong>' + brl(f.sobra) + '</strong></td>'; }).join("") + '</tr>', "dense")
+      + '<p class="rep-note">* Meses depois do casamento. A retirada pessoal ' + ((c.retiradaPre || c.retiradaPos) ? 'está descontada conforme as configurações.' : 'está fora do cálculo.') + '</p>'
+      + '<h3>Do caixa projetado ao saldo final</h3>'
+      + tbl([["Etapa"], ["Valor", 1]], kv([
+          ["Sobra acumulada de janeiro a " + FULL[c.N - 1], brl(c.totSobra)],
+          ["(−) Desembolso inicial do HR-V: entrada, revisão e reserva", "−" + brl(c.dinheiroInicial)],
+          ["Sobra acumulada após o HR-V", brl(c.sobraAposHRV)],
+          ["(+) Sobra de " + FULL[c.N] + " a dezembro, com o custo de casado", brl(c.totSobraPos)],
+          ["<strong>Saldo projetado em dezembro</strong>", "<strong>" + brl(c.saldoFinal) + "</strong>"]]));
+
+    h += '<div class="pb"></div><h2>2. Objetivos até outubro de 2027</h2>'
+      + tbl([["Objetivo"], ["Meta", 1], ["Participação", 1]],
+          c.objetivos.map(function (o) { return '<tr><td>' + o[0] + '</td><td class="r">' + brl(o[1]) + '</td><td class="r">' + pct(c.totalObj > 0 ? o[1] / c.totalObj * 100 : 0) + '</td></tr>'; }).join("")
+          + '<tr class="total"><td>Total</td><td class="r">' + brl(c.totalObj) + '</td><td class="r">100%</td></tr>')
+      + '<p class="rep-note">Meta mensal: ' + brl(c.metaMensal) + ' por ' + c.N + ' meses. Meta operacional arredondada: ' + brl(c.metaOper).replace(",00", "") + '/mês.</p>';
+
+    h += '<h2>3. HR-V Touring 2021: compra e financiamento</h2><div class="rep-cols">'
+      + tbl([["Compra / financiamento"], ["Valor", 1]], kv([
+          ["Preço anunciado", brl(n(S.preco))], ["Entrada", brl(n(S.entrada))], ["Revisão inicial", brl(n(S.revisao))],
+          ["Saldo financiado", brl(c.financiado)], ["Financiamento informado", n(S.nParc) + " × " + brl(n(S.valorParc))],
+          ["Total das parcelas", brl(c.totParcelas)], ["Custo total com entrada, parcelas e revisão", brl(c.custoTotalCarro)],
+          ["Reserva separada para imprevistos", brl(n(S.imprevistos))], ["<strong>Dinheiro inicial a separar</strong>", "<strong>" + brl(c.dinheiroInicial) + "</strong>"]]))
+      + tbl([["Orçamento mensal de uso"], ["Provisão mensal", 1]], rows(c.uso) + '<tr class="total"><td>Total de uso do veículo</td><td class="r">' + brl(c.usoTotal) + '</td></tr>')
+      + '</div><p class="rep-note">Pneus: jogo de ' + brl(n(S.pneuPreco)) + ' com vida útil de referência de ' + n(S.pneuVida).toLocaleString("pt-BR") + ' km, provisão de ' + brl(c.pneuMes) + '/mês. A vida útil real varia conforme pneu, alinhamento, calibragem, rodízio, vias e condução. Durante o financiamento, o custo do carro é de ' + brl(c.usoFin) + '/mês; depois de quitar, ' + brl(c.usoTotal) + '/mês.</p>';
+
+    h += '<div class="pb"></div><h2>4. Orçamento mensal da casa após o casamento</h2>'
+      + tbl([["Despesa doméstica"], ["Estimativa mensal", 1]], rows(c.casa) + '<tr class="total"><td>Total estimado da casa</td><td class="r">' + brl(c.casaTotal) + '</td></tr>');
+
+    h += '<h2>5. Custo mensal consolidado após o casamento</h2>'
+      + tbl([["Compromisso"], ["Com financiamento", 1], ["Após financiamento", 1]],
+          '<tr><td>Casa (estimativa)</td><td class="r">' + brl(c.casaTotal) + '</td><td class="r">' + brl(c.casaTotal) + '</td></tr>'
+          + '<tr><td>HR-V: uso, manutenção e pneus</td><td class="r">' + brl(c.usoTotal) + '</td><td class="r">' + brl(c.usoTotal) + '</td></tr>'
+          + '<tr><td>Parcela do HR-V</td><td class="r">' + brl(n(S.valorParc)) + '</td><td class="r">R$ 0</td></tr>'
+          + '<tr><td>Consórcio imobiliário</td><td class="r">' + brl(n(S.consorcio)) + '</td><td class="r">' + brl(n(S.consorcio)) + '</td></tr>'
+          + '<tr class="total"><td>Total mensal</td><td class="r">' + brl(c.consFin) + '</td><td class="r">' + brl(c.consPos) + '</td></tr>')
+      + '<p class="rep-note">Não inclui gastos pessoais, saúde, lazer, vestuário, telefone, assinaturas, manutenção extraordinária da casa ou outras dívidas. Confirmar se a parcela do consórcio de ' + brl(n(S.consorcio)) + ' continuará ativa.</p>';
+
+    h += '<div class="pb"></div><h2>6. Dívidas, empresa e pontos de atenção</h2>'
+      + '<p class="rep-p"><strong>Dívidas.</strong> A referência anterior era de aproximadamente ' + brl(n(S.dividaRef)) + '. O plano separa ' + brl(n(S.reservaDiv)) + ' por mês durante ' + c.N + ' meses (' + brl(c.reservaDivTotal) + ') para quitação. Confirmar saldo, juros e condições de antecipação.</p>'
+      + '<p class="rep-p"><strong>Empresa.</strong> A LDT tem orçamento previsto de ' + brl(n(S.despLDT)) + ' por mês e retirada pessoal de ' + brl(n(S.retirada)) + ' por mês. Conferir se o orçamento cobre contador, hospedagem, ferramentas, sistemas, tributos, taxas, suporte e marketing. A compra do carro com recursos da empresa deve ser estruturada com o contador, definindo aquisição pela pessoa física ou jurídica e preservando o capital de giro.</p>'
+      + '<h3>Confirmações antes de fechar o HR-V e o plano</h3>'
+      + tbl([["Item"], ["Situação", 1]], P.CHECKLIST.map(function (x, i) { return '<tr><td>' + x + '</td><td class="r">' + (CHECK["c" + i] ? 'Confirmado' : 'Pendente') + '</td></tr>'; }).join(""))
+      + '<p class="rep-note">Valores estimados e premissas devem ser confirmados antes de assumir compromissos financeiros.</p>';
     return h;
   };
 

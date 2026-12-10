@@ -121,6 +121,27 @@
     root.setAttribute("data-theme", next);
     setPref("theme", next);
   });
+  /* ---------- Relatório em PDF (impressão do navegador) ---------- */
+  var printState = null;
+  function restorePrint() {
+    if (!printState) return;
+    document.title = printState.title;
+    if (printState.theme) document.documentElement.setAttribute("data-theme", printState.theme);
+    else document.documentElement.removeAttribute("data-theme");
+    el("report").innerHTML = "";
+    printState = null;
+  }
+  function printReport() {
+    var root = document.documentElement;
+    printState = { title: document.title, theme: root.getAttribute("data-theme") };
+    var d = new Date(), pad = function (v) { return (v < 10 ? "0" : "") + v; };
+    el("report").innerHTML = P.views.report(P.calc(S), S, CHECK);
+    root.setAttribute("data-theme", "light");
+    document.title = "Planejamento-Financeiro-2027-" + d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    setTimeout(function () { window.print(); }, 80);
+  }
+  window.addEventListener("afterprint", restorePrint);
+  el("pdfBtn").addEventListener("click", printReport);
   window.addEventListener("hashchange", show);
 
   /* ---------- Início ---------- */

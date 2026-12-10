@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/print.css" media="print">
 </head>
 <body>
 
@@ -37,6 +38,10 @@
     </button>
     <span class="top-title" id="topTitle">Visão geral</span>
     <span class="top-meta" id="topMeta"></span>
+    <button class="btn-pdf" id="pdfBtn" type="button" aria-label="Gerar relatório em PDF">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14"/></svg>
+      <span>Relatório PDF</span>
+    </button>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="Alternar entre tema claro e escuro">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
     </button>
@@ -54,6 +59,8 @@
     <footer class="foot">Valores estimados. Confirme premissas e condições antes de assumir compromissos financeiros.</footer>
   </div>
 </main>
+
+<div id="report" aria-hidden="true"></div>
 
 <noscript><p style="padding:24px;font-family:sans-serif">Este painel precisa de JavaScript ativado para funcionar.</p></noscript>
 

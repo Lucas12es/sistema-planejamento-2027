@@ -233,3 +233,10 @@ tr.sub td { color: var(--ink-2); }
   .topbar { padding: 10px 20px; }
   .top-meta { display: none; }
 }
+
+/* ---------- Botão do relatório ---------- */
+#report { display: none; }
+.btn-pdf { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 4px; background: var(--ink); color: var(--paper); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.btn-pdf:hover { background: var(--red); border-color: var(--red); color: #fff; }
+.btn-pdf svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 700px) { .btn-pdf span { display: none; } .btn-pdf { width: 38px; padding: 0; justify-content: center; } }

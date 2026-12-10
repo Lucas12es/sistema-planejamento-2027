@@ -9,6 +9,7 @@ Site estático em HTML5, CSS3 e JavaScript puro. Não usa framework, não precis
 ```
 index.html          página única com o menu lateral e as seções
 css/styles.css      identidade visual, tema claro e escuro, responsividade
+css/print.css       layout do relatório em PDF (A4 paisagem)
 js/util.js          formatação (moeda, porcentagem, escape de HTML)
 js/data.js          premissas padrão do PDF, seções, campos de configuração, checklist
 js/calc.js          motor de cálculo (função pura)
@@ -32,6 +33,10 @@ Abra o `index.html` no navegador. Para servir por HTTP, rode `python3 -m http.se
 - A retirada pessoal fica fora do cálculo por padrão. Duas opções em Configurações permitem descontá-la antes e depois do casamento.
 - Janeiro até o mês anterior ao casamento é a fase de acumulação. Do mês do casamento a dezembro, o plano desconta o custo de casado (casa, uso do carro, parcela do HR-V e consórcio).
 - O desembolso inicial do HR-V (entrada, revisão e reserva de imprevistos) é descontado da sobra acumulada.
+
+## Relatório em PDF
+
+O botão **Relatório PDF** no topo monta um relatório completo com os valores atuais (inclusive os que você editou) e abre a janela de impressão do navegador. Escolha **Salvar como PDF** como destino. O nome do arquivo já sai como `Planejamento-Financeiro-2027-AAAA-MM-DD`.
 
 ## Deploy no Cloudflare Pages
 
